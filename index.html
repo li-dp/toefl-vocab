@@ -801,10 +801,35 @@
         document.getElementById('reviewPhonetic').innerHTML =
             `${w.phonetic || ''} <button class="audio-btn" onclick="playReviewAudio()" title="播放发音">🔊</button>`;
 
-        document.getElementById('reviewChineseMeaning').textContent = w.chineseMeaning || '';
+        document.getElementById('reviewChineseMeaning').textContent = w.chineseMeaning || '加载中文翻译...';
         document.getElementById('reviewMeaning').innerHTML = (w.meaning || '').replace(/\n/g, '<br>');
         document.getElementById('reviewExample').textContent = w.example || '';
         document.getElementById('reviewExampleCn').textContent = w.exampleCn || '';
+
+        // 如果旧单词没有中文翻译，自动补上
+        if (!w.chineseMeaning && w.meaning) {
+            translateToChiense(w.meaning).then(cn => {
+                if (cn) {
+                    w.chineseMeaning = cn;
+                    document.getElementById('reviewChineseMeaning').textContent = cn;
+                    // 保存到本地数据
+                    const data = loadData();
+                    const found = data.words.find(item => item.word === w.word);
+                    if (found) { found.chineseMeaning = cn; saveData(data); }
+                }
+            });
+        }
+        if (!w.exampleCn && w.example) {
+            translateToChiense(w.example).then(cn => {
+                if (cn) {
+                    w.exampleCn = cn;
+                    document.getElementById('reviewExampleCn').textContent = cn;
+                    const data = loadData();
+                    const found = data.words.find(item => item.word === w.word);
+                    if (found) { found.exampleCn = cn; saveData(data); }
+                }
+            });
+        }
 
         // Hide answer
         const hidden = document.getElementById('reviewHidden');
